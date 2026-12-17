@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#176b45"><meta name="description" content="AgriDoctor AI — smart crop health assistant for dragon fruit and coffee.">
+<meta name="theme-color" content="#176b45"><meta name="description" content="AgriDoctor AI — plant health assistant for crops, vegetables, herbs, flowers and potted plants.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>AgriDoctor AI</title>
 <style>
@@ -27,10 +27,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 <h1 data-en="Healthier crops start with one scan." data-bis="Mas himsog nga tanom, sugod sa usa ka scan.">Healthier crops start with one scan.</h1>
 <div class="sub" data-en="Capture or upload a leaf photo to prepare a crop health assessment." data-bis="Kuhaa o i-upload ang litrato sa dahon aron maandam ang crop health assessment.">Capture or upload a leaf photo to prepare a crop health assessment.</div></div></header>
 <main class="wrap">
-<section class="card"><h2 data-en="1. Choose your crop" data-bis="1. Pilia ang tanom">1. Choose your crop</h2>
-<div class="grid"><button class="crop active" data-crop="Dragon Fruit"><span class="emoji">🌵</span><b data-en="Dragon Fruit" data-bis="Dragon Fruit">Dragon Fruit</b><span class="muted">Pitaya</span></button><button class="crop" data-crop="Coffee"><span class="emoji">☕</span><b data-en="Coffee" data-bis="Kape">Coffee</b><span class="muted" data-en="Coffee plant" data-bis="Tanom nga kape">Coffee plant</span></button></div>
+<section class="card"><h2 data-en="1. Select your plant" data-bis="1. Pilia ang imong tanom">1. Select your plant</h2>
+<label for="category" data-en="Plant category" data-bis="Klase sa tanom">Plant category</label>
+<select id="category"><option value="crops">🌾 Agricultural Crops</option><option value="vegetables">🥬 Vegetables & Herbs</option><option value="flowers">🌺 Flowers & Ornamentals</option><option value="potted">🪴 Potted & Indoor Plants</option><option value="fruit">🌳 Fruit Trees</option></select>
+<label for="plant" data-en="Select plant" data-bis="Pilia ang tanom">Select plant</label>
+<select id="plant"></select>
+<div id="otherWrap" style="display:none"><label for="otherPlant" data-en="Enter plant name" data-bis="Isulat ang ngalan sa tanom">Enter plant name</label><input id="otherPlant" placeholder="e.g. unknown garden plant"></div>
 <label for="age" data-en="Plant age / stage" data-bis="Edad / yugto sa tanom">Plant age / stage</label><input id="age" placeholder="e.g. 4 months, flowering, fruiting">
-<label for="location" data-en="Farm location (optional)" data-bis="Lokasyon sa uma (optional)">Farm location (optional)</label><input id="location" value="Baungon, Bukidnon" placeholder="Baungon, Bukidnon"></section>
+<label for="location" data-en="Farm / plant location" data-bis="Lokasyon sa uma / tanom">Farm / plant location</label><input id="location" value="Baungon, Bukidnon" placeholder="Baungon, Bukidnon"></section>
 <section class="card"><h2 data-en="2. Scan a leaf" data-bis="2. I-scan ang dahon">2. Scan a leaf</h2><p class="muted" data-en="Use good daylight. Photograph one affected leaf clearly, including both sides if possible. Avoid filters and shadows." data-bis="Gamita ang hayag nga kahayag. Klaroha ang usa ka apektadong dahon; picturi ang duha ka kilid kon mahimo. Likayi ang filters ug anino.">Use good daylight. Photograph one affected leaf clearly, including both sides if possible. Avoid filters and shadows.</p>
 <label for="photo" data-en="Take photo or choose from library" data-bis="Pagkuha og litrato o pili gikan sa gallery">Take photo or choose from library</label><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="preview" alt="Selected plant photo">
 <label for="symptoms" data-en="Symptoms noticed (optional)" data-bis="Mga sintomas nga namatikdan (optional)">Symptoms noticed (optional)</label><input id="symptoms" placeholder="e.g. yellowing, spots, wilting">
@@ -39,12 +43,21 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 <div class="notice" data-en="This is an early prototype and does not diagnose disease or nutrient deficiencies yet. Do not apply fertilizer or pesticides based on this screen. The next stage is to connect a secure AI image-analysis service and a locally reviewed crop knowledge base." data-bis="Prototype pa kini ug wala pa maka-diagnose og sakit o kakulang sa nutrients. Ayaw pag-abono o pag-spray base lang niini. Sunod nga stage ang pag-connect sa secure AI image-analysis service ug lokal nga crop knowledge nga gi-review sa eksperto.">This is an early prototype and does not diagnose disease or nutrient deficiencies yet. Do not apply fertilizer or pesticides based on this screen. The next stage is to connect a secure AI image-analysis service and a locally reviewed crop knowledge base.</div></section>
 <footer>AgriDoctor AI • Early prototype • For assessment workflow testing only</footer></main>
 <script>
-let crop='Dragon Fruit',photoURL='';const lang=document.getElementById('lang');
-function setLang(){const l=lang.value;document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset[l]);}
+let photoURL='';const lang=document.getElementById('lang');
+const plantLists={
+crops:[['Dragon Fruit','Dragon Fruit'],['Coffee','Kape'],['Calamansi','Calamansi'],['Corn','Mais'],['Rice','Humay'],['Banana','Saging'],['Mango','Mangga']],
+vegetables:[['Malunggay','Malunggay'],['Lemongrass','Tanglad'],['Tomato','Kamatis'],['Eggplant','Talong'],['Chili Pepper','Sili'],['Pechay','Pechay'],['Okra','Okra']],
+flowers:[['Gumamela','Gumamela'],['Rose','Rosas'],['Orchid','Orkidyas'],['Bougainvillea','Bugambilya']],
+potted:[['Snake Plant','Snake Plant'],['Pothos','Pothos'],['Succulent','Succulent'],['Peace Lily','Peace Lily']],
+fruit:[['Guava','Bayabas'],['Avocado','Abokado'],['Papaya','Papaya'],['Citrus','Citrus']]
+};
+function fillPlants(){const list=plantLists[document.getElementById('category').value];const p=document.getElementById('plant');p.innerHTML='';list.forEach(([en,bis])=>{const o=document.createElement('option');o.value=en;o.textContent=lang.value==='bis'?bis:en;p.appendChild(o);});const other=document.createElement('option');other.value='__other__';other.textContent=lang.value==='bis'?'Lain nga tanom / Wala sa listahan':'Other / Unknown plant';p.appendChild(other);document.getElementById('otherWrap').style.display='none';}
+function setLang(){const l=lang.value;document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset[l]);const cats=document.getElementById('category');[...cats.options].forEach((o,i)=>o.textContent=(l==='bis'?['🌾 Mga tanom sa uma','🥬 Utanon ug mga herbs','🌺 Mga bulak ug ornamental','🪴 Mga tanom sa paso ug sulod sa balay','🌳 Mga kahoy nga namunga'][i]:['🌾 Agricultural Crops','🥬 Vegetables & Herbs','🌺 Flowers & Ornamentals','🪴 Potted & Indoor Plants','🌳 Fruit Trees'][i]));fillPlants();}
 lang.addEventListener('change',setLang);
-document.querySelectorAll('.crop').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.crop').forEach(x=>x.classList.remove('active'));b.classList.add('active');crop=b.dataset.crop;}));
+document.getElementById('category').addEventListener('change',fillPlants);
+document.getElementById('plant').addEventListener('change',()=>{document.getElementById('otherWrap').style.display=document.getElementById('plant').value==='__other__'?'block':'none';});
 document.getElementById('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=URL.createObjectURL(f);const p=document.getElementById('preview');p.src=photoURL;p.style.display='block';});
-document.getElementById('prepare').addEventListener('click',()=>{const f=document.getElementById('photo').files[0];if(!f){alert(lang.value==='bis'?'Palihog kuhaa o pili og litrato sa dahon.':'Please take or choose a leaf photo first.');return;}const vals=[crop,document.getElementById('age').value||'Not provided',document.getElementById('location').value||'Not provided',document.getElementById('symptoms').value||'Not provided'];document.getElementById('summary').textContent=(lang.value==='bis'?'Tanom: ':'Crop: ')+vals[0]+' • '+(lang.value==='bis'?'Edad/yugto: ':'Age/stage: ')+vals[1]+' • '+(lang.value==='bis'?'Lokasyon: ':'Location: ')+vals[2]+' • '+(lang.value==='bis'?'Sintomas: ':'Symptoms: ')+vals[3];document.getElementById('result').style.display='block';document.getElementById('result').scrollIntoView({behavior:'smooth'});});
+document.getElementById('prepare').addEventListener('click',()=>{const f=document.getElementById('photo').files[0];if(!f){alert(lang.value==='bis'?'Palihog kuhaa o pili og litrato sa tanom.':'Please take or choose a plant photo first.');return;}const chosen=document.getElementById('plant').value;const plant=chosen==='__other__'?(document.getElementById('otherPlant').value.trim()||'Unknown plant'):chosen;const vals=[plant,document.getElementById('age').value||'Not provided',document.getElementById('location').value||'Not provided',document.getElementById('symptoms').value||'Not provided'];document.getElementById('summary').textContent=(lang.value==='bis'?'Tanom: ':'Plant: ')+vals[0]+' • '+(lang.value==='bis'?'Edad/yugto: ':'Age/stage: ')+vals[1]+' • '+(lang.value==='bis'?'Lokasyon: ':'Location: ')+vals[2]+' • '+(lang.value==='bis'?'Sintomas: ':'Symptoms: ')+vals[3];document.getElementById('result').style.display='block';document.getElementById('result').scrollIntoView({behavior:'smooth'});});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(console.error));
 setLang();
 </script></body></html>
